@@ -296,6 +296,34 @@ pub(crate) fn probe_first_chunk<T: Transport>(
     Ok(sense)
 }
 
+// ── OEM vendor primitives (0xF1) ─────────────────────────────────────
+
+/// Read a 32-bit little-endian word at `address` via OEM PEEK (`F1 02`).
+///
+/// Returns the native value at `address`.  The drive sends the bytes
+/// MSB-first; this function reverses them.
+pub fn peek_u32<T: Transport>(t: &mut T, address: u32) -> Result<u32, Error<T::Error>> {
+    let mut buf = [0u8; cdb::OEM_PEEK_LEN];
+    read(t, &cdb::oem_peek(address), &mut buf, cdb::OEM_PEEK_LEN)?;
+    Ok(u32::from_be_bytes(buf))
+}
+
+/// Read 4 raw bytes at `address` via OEM PEEK (`F1 02`).
+///
+/// Returns the bytes in memory order (`[addr+0, addr+1, addr+2, addr+3]`).
+pub fn peek_bytes<T: Transport>(t: &mut T, address: u32) -> Result<[u8; 4], Error<T::Error>> {
+    let mut buf = [0u8; cdb::OEM_PEEK_LEN];
+    read(t, &cdb::oem_peek(address), &mut buf, cdb::OEM_PEEK_LEN)?;
+    buf.reverse();
+    Ok(buf)
+}
+
+/// Write a 32-bit value to `address` via OEM POKE (`F1 01`).  No data phase.
+pub fn poke_u32<T: Transport>(t: &mut T, address: u32, value: u32) -> Result<(), Error<T::Error>> {
+    exec(t, &cdb::oem_poke(address, value), Data::None)?;
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "transport_tests.rs"]
 mod tests;

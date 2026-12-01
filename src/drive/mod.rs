@@ -6,8 +6,8 @@
 
 pub use crate::protocol::{Evidence, Incomplete};
 pub use crate::transport::{
-    enter_recovery, enter_update, feature, identify, read_memory, request_sense, test_unit_ready,
-    Data, Error, Session, Transport,
+    enter_recovery, enter_update, feature, identify, peek_bytes, peek_u32, poke_u32, read_memory,
+    request_sense, test_unit_ready, Data, Error, Session, Transport,
 };
 
 /// Sense-data parsing and classification.

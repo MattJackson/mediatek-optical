@@ -178,6 +178,104 @@ pub const fn request_sense() -> [u8; 12] {
     ]
 }
 
+// ── OEM vendor primitives (0xF1) ─────────────────────────────────────
+//
+// Stock MT1959/MT1939 firmware includes a vendor command at opcode 0xF1
+// with sub-commands for direct memory read/write.  These operate on the
+// CPU's flat address space — flash (XIP), SRAM and DRAM — bypassing the
+// READ BUFFER mode-6 address filtering that blocks code-region reads.
+
+/// Bytes returned by one [`oem_peek`] call.
+pub const OEM_PEEK_LEN: usize = 4;
+
+/// OEM 32-bit PEEK (`F1 02`): read 4 bytes at a 32-bit address.
+///
+/// Address is big-endian in CDB\[2:5\]; CDB\[6\] must be `0x04`.
+/// The drive returns [`OEM_PEEK_LEN`] bytes in **big-endian** order
+/// (MSB first).  To recover the native little-endian word use
+/// `u32::from_be_bytes(buf)`.  To recover the raw byte sequence at the
+/// address, reverse the 4 response bytes.
+pub const fn oem_peek(address: u32) -> [u8; 12] {
+    [
+        0xF1,
+        0x02,
+        (address >> 24) as u8,
+        (address >> 16) as u8,
+        (address >> 8) as u8,
+        address as u8,
+        0x04,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+    ]
+}
+
+/// OEM 32-bit POKE (`F1 01`): write a 32-bit value to a 32-bit address.
+///
+/// Address is big-endian in CDB\[2:5\]; value is big-endian in CDB\[6:9\].
+/// No data phase: the write is encoded entirely in the CDB.
+///
+/// The firmware rejects address `0x00000000` (CDB\[2\]==0 && CDB\[3\]==0).
+pub const fn oem_poke(address: u32, value: u32) -> [u8; 12] {
+    [
+        0xF1,
+        0x01,
+        (address >> 24) as u8,
+        (address >> 16) as u8,
+        (address >> 8) as u8,
+        address as u8,
+        (value >> 24) as u8,
+        (value >> 16) as u8,
+        (value >> 8) as u8,
+        value as u8,
+        0x00,
+        0x00,
+    ]
+}
+
+/// OEM byte PEEK (`F1 04`): read 1 byte at `(base_hi << 24) | offset`.
+///
+/// The byte is returned in the sense status, not in a data-in phase.
+/// Use [`crate::drive::request_sense`] to retrieve it.
+pub const fn oem_peek_byte(base_hi: u8, offset: u32) -> [u8; 12] {
+    [
+        0xF1,
+        0x04,
+        base_hi,
+        (offset >> 16) as u8,
+        (offset >> 8) as u8,
+        offset as u8,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+    ]
+}
+
+/// OEM byte POKE (`F1 03`): write 1 byte to `(base_hi << 24) | offset`.
+///
+/// The value is CDB\[9\].
+pub const fn oem_poke_byte(base_hi: u8, offset: u32, value: u8) -> [u8; 12] {
+    [
+        0xF1,
+        0x03,
+        base_hi,
+        (offset >> 16) as u8,
+        (offset >> 8) as u8,
+        offset as u8,
+        0x00,
+        0x00,
+        0x00,
+        value,
+        0x00,
+        0x00,
+    ]
+}
+
 #[cfg(test)]
 #[path = "cdb_tests.rs"]
 mod tests;

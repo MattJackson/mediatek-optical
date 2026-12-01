@@ -46,6 +46,34 @@ fn oem_flash_sequence_bytes() {
 }
 
 #[test]
+fn oem_peek_poke_cdb_bytes() {
+    assert_eq!(
+        oem_peek(0x0200_0D30),
+        [0xF1, 0x02, 0x02, 0x00, 0x0D, 0x30, 0x04, 0, 0, 0, 0, 0]
+    );
+    assert_eq!(
+        oem_poke(0x0200_0D30, 0x01F0_1381),
+        [0xF1, 0x01, 0x02, 0x00, 0x0D, 0x30, 0x01, 0xF0, 0x13, 0x81, 0, 0]
+    );
+    assert_eq!(
+        oem_peek_byte(0x02, 0x00_0D30),
+        [0xF1, 0x04, 0x02, 0x00, 0x0D, 0x30, 0, 0, 0, 0, 0, 0]
+    );
+    assert_eq!(
+        oem_poke_byte(0x02, 0x00_0D30, 0xFF),
+        [0xF1, 0x03, 0x02, 0x00, 0x0D, 0x30, 0, 0, 0, 0xFF, 0, 0]
+    );
+    assert_eq!(OEM_PEEK_LEN, 4);
+}
+
+#[test]
+fn oem_peek_zero_address() {
+    let cdb = oem_peek(0x0001_0000);
+    assert_eq!(cdb[2], 0x00);
+    assert_eq!(cdb[3], 0x01);
+}
+
+#[test]
 fn preserving_boot_clears_only_the_receiver_range_selection_bit() {
     for (normal, preserving) in [
         (Prepare::ModeOne, Prepare::ModeOnePreserveBoot),
